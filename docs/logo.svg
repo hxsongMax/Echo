@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+<title>Echo</title>
+<defs><linearGradient id="ice" x2="0.24" y2="1"><stop stop-color="#0ec1ff"/><stop offset=".55" stop-color="#0785ff"/><stop offset="1" stop-color="#0956ef"/></linearGradient></defs>
+<path d="M15 10V14a7 7 0 0 0 14 0v-4h6v4a7 7 0 0 0 14 0v-4c9 0 15 6 15 15v22q0 16-16 16H16Q0 63 0 47V25C0 16 6 10 15 10ZM18 5a4 4 0 0 1 8 0v9a4 4 0 0 1-8 0ZM38 5a4 4 0 0 1 8 0v9a4 4 0 0 1-8 0Z" fill="url(#ice)"/>
+<path d="M19 39l9 9 17-18" stroke="white" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

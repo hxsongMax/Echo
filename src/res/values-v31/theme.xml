@@ -1,0 +1,1 @@
+<resources><style name="EchoTheme" parent="EchoBase"><item name="android:windowSplashScreenBackground">@color/ice</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/splash</item></style></resources>
