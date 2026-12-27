@@ -1,4 +1,4 @@
-![Echo — 让每一次学习都有回响。](docs/cover.png)
+![Echo — 让每一次学习都有回响。](https://github.com/hxsongMax/Echo/raw/refs/heads/main/docs/cover.png)
 
 [简体中文](README.md)　/　**English**　　[Download for Android](https://github.com/hxsongMax/Echo/releases/latest) · [Changelog](CHANGELOG.md)
 
