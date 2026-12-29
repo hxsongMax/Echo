@@ -42,7 +42,8 @@ let draftRule,batch=false,batchText='',batchItems=[],editing=false,captureMode=0
 function ruleFor(id){
  return clone(db.subjects.find(s=>s.id===id).last||db.templates.find(t=>t.id===2)||builtins()[1])
 }
-function edit(r){
+function edit(r,packIndex=null){
+ packEdit=packIndex
  editing=!!r;batch=false;batchText=''
  let s=db.subjects.find(x=>!x.archived&&x.id===((tab===1?filterId:tab===0?homeSubject:statFilter)||db.lastSubject))||db.subjects.find(x=>!x.archived)
  if(!s&&!r){toast('请先恢复或创建学科');return subjects()}
@@ -51,19 +52,19 @@ function edit(r){
  editor()
 }
 function editor(){
- let d=draft,locked=!!d.log.length
+ let d=draft,locked=!!d.log.length,sending=packEdit!==null
  let multi=editing?'':seg([[0,'单条记录'],[1,'批量录入']],+batch,n=>'sync();batch=!!'+n+';editor()')
- let fieldsHtml=batch?'<textarea id="batch" rows="4" oninput="batchCount()" placeholder="每行写一项，例如&#10;平行线的性质&#10;三角形内角和">'+esc(batchText)+'</textarea><small id="batchCount"></small><small>'+(english(d)?'每行可写「名称 | 词数」，也可统一设词数。':'页码、照片和备注对本批都生效。')+'</small>':
+ let fieldsHtml=batch?'<textarea id="batch" rows="4" oninput="batchCount()" placeholder="每行写一项，例如&#10;平行线的性质&#10;三角形内角和">'+esc(batchText)+'</textarea><small id="batchCount"></small><small>'+(english(d)?'每行可写「名称 | 词数」，也可统一设词数。':sending?'页码和备注会应用到每一项。':'页码、照片和备注对本批都生效。')+'</small>':
  '<input id="title" class="full" aria-label="学习内容" placeholder="'+(english(d)?'单元或标题（选填）':'今天学了什么？')+'" value="'+esc(d.title)+'">'
- render(header(editing?'编辑记录':'记录学习','',true)+multi+
+ render(header(sending?(editing?'编辑任务':'添加任务'):editing?'编辑记录':'记录学习','',true)+multi+
  '<h3>选择学科</h3><input id="subject" hidden value="'+d.subject+'">'+(locked?tag(d):subjectBar(d.subject,id=>"chooseSubject("+id+")"))+
- card(line(icon('cal',17)+'学习日期',`<input id="date" type="date" min="1900-01-01" max="${date()}" value="${d.date}" onchange="updateCard()">`)+fieldsHtml+
+ card(line(icon('cal',17)+'学习日期',`<input id="date" type="date" min="1900-01-01" max="${sending?'2199-12-31':date()}" value="${d.date}" onchange="updateCard()">`)+fieldsHtml+
  (d.subject===1&&!locked?line('只记标题','<input type="checkbox" '+(d.topic?'checked':'')+' onchange="sync();draft.topic=this.checked;editor()">'):'')+
  (english(d)?line(batch?'每项词数':'新背单词','<div class="stepper">'+btn('−','step(-1)')+'<input id="count" type="number" value="'+d.count+'">'+btn('＋','step(1)')+'</div>'):'')+
  '<details '+(d.pages||d.note?'open':'')+'><summary>页码和备注</summary>'+line('教材页码','<input id="pages" placeholder="选填" value="'+esc(d.pages)+'">')+'<textarea id="note" placeholder="备注">'+esc(d.note)+'</textarea></details>')+
  '<h3>复习安排</h3><section class="card" id="ruleCard"></section>'+
- '<div class="tools attach"><b>添加照片</b><div>'+btn(icon('camera',19)+'拍照','capture(1)')+btn(icon('pic',19)+'相册','capture(2)')+'</div></div><div class="grid" id="pics"></div><div class="fixed">'+btn(batch?'核对并保存':'保存记录','submitRow()','primary')+'</div>','edit')
- pictures();updateCard();if(batch)batchCount()
+ (sending?'':'<div class="tools attach"><b>添加照片</b><div>'+btn(icon('camera',19)+'拍照','capture(1)')+btn(icon('pic',19)+'相册','capture(2)')+'</div></div><div class="grid" id="pics"></div>')+'<div class="fixed">'+btn(sending?(editing?'更新任务':'加入任务包'):batch?'核对并保存':'保存记录','submitRow()','primary')+'</div>','edit')
+ if(!sending)pictures();updateCard();if(batch)batchCount()
 }
 function chooseSubject(id){if(id===draft.subject)return;$('#subject').value=id;switchSubject()}
 function batchCount(){
@@ -88,7 +89,7 @@ function pictures(){
 }
 function parseBatch(d,text){
  const key=v=>v.trim().toLowerCase().replace(/\s+/g,' ')
- let seen=new Set(rows.filter(r=>r.subject===d.subject).map(r=>key(r.title)))
+ let seen=new Set((packEdit===null?rows:outgoing.items).filter(r=>r.subject===d.subject).map(r=>key(r.title)))
  return text.split(/\r?\n|\r/).map(s=>s.trim()).filter(Boolean).map(s=>{
   let title=s,count=english(d)?d.count:1
   if(english(d)&&/[|｜]/.test(s)){
@@ -101,15 +102,16 @@ function parseBatch(d,text){
 function submitRow(){
  sync();let d=draft
  if(!english(d))d.count=1
- if(!validDay(d.date)||d.date>date()||d.date<'1900-01-01'||!Number.isInteger(d.count)||d.count<1||d.count>99999||d.log.some(h=>h.missed>d.count||h.day<d.date))return toast('请检查日期、数量及历史记录')
+ if(!validDay(d.date)||d.date>(packEdit===null?date():'2199-12-31')||d.date<'1900-01-01'||!Number.isInteger(d.count)||d.count<1||d.count>99999||d.log.some(h=>h.missed>d.count||h.day<d.date))return toast('请检查日期、数量及历史记录')
  if(!batch&&!english(d)&&!d.title)return toast('请填写知识点名称')
  if(!validRule(draftRule))return toast('请检查复习方案')
  if(batch){
   batchItems=parseBatch(d,batchText)
   if(!batchItems.length||batchItems.some(x=>!x.title||x.count<1||x.count>99999))return toast('请输入有效的名称与数量')
+  if(packEdit!==null)return putPack(d,batchItems)
   let n=batchItems.filter(x=>x.duplicate).length
   sheet('确认 '+batchItems.length+' 项学习',tag(d)+' · '+ruleText(draftRule)+'<div class="batchlist">'+batchItems.map(x=>line(esc(x.title)+(english(d)?' · '+x.count+' 词':''),x.duplicate?'<b class="red">重复</b>':'')).join('')+'</div>'+(n?line('同时保存 '+n+' 条重复项','<input id="include" type="checkbox">'):'')+(n?'<small>重复的内容默认不保存。</small>':''),'persistRows()','确认保存')
- }else persistRows()
+ }else if(packEdit!==null)putPack(d,[d]);else persistRows()
 }
 function persistRows(){
  let d=draft,i=rows.findIndex(r=>r.id===d.id)
@@ -124,7 +126,7 @@ function persistRows(){
   rows.splice(0,0,...a)
   db.subjects.find(s=>s.id===d.subject).last=clone(draftRule)
   db.lastSubject=d.subject
- }else rows[i]=d
+ }else{delete d.bundleId;rows[i]=d}
  if(save()){if(tab===1)selected=d.date;go()
   if(i<0&&d.date===date()&&tab===0)finishedFeedback(d,true)
   else{pulse(true);toast(i>=0?'记录已更新':'已保存 '+items.length+' 项')}

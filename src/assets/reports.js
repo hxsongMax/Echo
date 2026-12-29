@@ -43,7 +43,7 @@ function calendar(){
   subjectBar(filterId,id=>'filterId='+id+';calendar()',true)+
   `<section class="card calendarCard"><div class="tools">
    <button aria-label="上个月" onclick="month(-1)">${icon('back',19)}</button>
-   <b>${t.getFullYear()} 年 ${t.getMonth()+1} 月</b>
+   <b><strong>${t.getMonth()+1}</strong> 月　<span class="sub">${t.getFullYear()}</span></b>
    <button aria-label="下个月" onclick="month(1)">${icon('next',19)}</button></div>
    <div class="week">${days}</div><div class="legend"><span class="learn">新学</span><span class="blue">计划</span><span class="green">完成</span><span class="red">逾期</span></div></section>
    <h3 class="sectionTitle">${selected===today?'今天':md(selected)}<span>星期${'日一二三四五六'[local(selected).getDay()]}</span></h3>
@@ -91,8 +91,9 @@ function stats(){
   <div class="goalMeter"><strong>${all}</strong> / ${db.goal} 词<b>${percent(all,db.goal)}</b></div><div class="bar"><div style="width:${Math.min(100,100*all/db.goal)}%"></div></div>`):''
  const metricsTop=[['连续学习',streak,'天'],['累计学习',Object.keys(days).length,'天'],['新学任务',learned,'项'],['已复习',done,'次']]
  render(header('我的',btn(icon('set',20)+'设置','settings()'))+
-  `<div class="profile"><button class="grow" onclick="editName()" aria-label="编辑称呼"><span class="avatar">${initial}</span><span><b>${esc(name)||'填写姓名'} ${icon('pencil',15)}</b><small>${name?'我的学习空间':'设置你的专属问候'}</small></span></button>
+  `<div class="profile card"><button class="grow" onclick="editName()" aria-label="编辑称呼"><span class="avatar">${initial}</span><span><b>${esc(name)||'填写姓名'} ${icon('pencil',15)}</b><small>${name?'我的学习空间':'设置你的专属问候'}</small></span></button>
    ${btn(icon('share',16)+'分享周报','shareReport(true)','pill')}</div>
+  <section class="card dispatch">${prefRow('qr','分享任务包','packPage()','生成二维码')}${batchLink()}</section>
   ${examCard()}
   <h3>学习统计</h3>${subjectBar(statFilter,id=>'statFilter='+id+';stats()',true)}
   <section class="card metrics">${metricsTop.map(([l,v,unit])=>`<div><small>${l}</small><strong>${v}</strong> ${unit}</div>`).join('')}</section>

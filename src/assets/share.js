@@ -76,7 +76,13 @@ function reportLayout(weekly){
  }
  // Always export a light, high-contrast print even if the phone is in night mode.
  put(0,607,c=>{
-  c.save();landscape(c,1080,606,false,false);c.restore()
+  const header=document.createElement('canvas');header.width=1080;header.height=606
+  const paint=header.getContext('2d');paint.scale(3,606/180)
+  const state=valleyState(today,10,false,total>0&&!left)
+  lakeArt(paint,state)(paint,0);c.drawImage(header,0,0)
+  const frost=c.createLinearGradient(0,0,0,515)
+  frost.addColorStop(0,'#f2faff96');frost.addColorStop(.71,'#edf7ff7d');frost.addColorStop(1,'#f6faff00')
+  c.fillStyle=frost;c.fillRect(0,0,1080,515)
   c.save();c.translate(63,54);c.scale(1.04,1.04)
   let g=c.createLinearGradient(0,0,10,64);g.addColorStop(0,'#0ebcff');g.addColorStop(1,'#1058f4')
   c.fillStyle=g;c.fill(new Path2D(markFace));c.strokeStyle='white';c.lineWidth=6.5
@@ -103,7 +109,7 @@ function reportLayout(weekly){
   caption=total?`已完成 ${done} 项   ·   共 ${total} 项`:'今天还没有学习记录'
   bottom=[actual?'英语新背 '+actual+' 词':'',words?'英语复习 '+completedWords+' / '+words+' 词':''].filter(Boolean).join('　·　')||examText()
  }
- text(major,62,354,94,blue,true,'left',675)
+ text(major,62,354,88,blue,true,'left',675)
  text(caption,68,435,39,ink,false,'left',660)
  if(total||weekly){
   put(144,462,c=>{
@@ -174,7 +180,7 @@ function shareReport(weekly){
    for(let top=0;top<height;top+=1536){
     c.height=Math.min(1536,height-top)
     const ctx=c.getContext('2d'),wash=ctx.createLinearGradient(0,-top,1050,height-top)
-    wash.addColorStop(0,'#c9e5ff');wash.addColorStop(.53,'#e2f1ff');wash.addColorStop(1,'#d2e6ff')
+    wash.addColorStop(0,'#d7ebff');wash.addColorStop(.53,'#e9f4ff');wash.addColorStop(1,'#d9e7ff')
     ctx.fillStyle=wash;ctx.fillRect(0,0,c.width,c.height);ctx.translate(0,-top)
     for(let op of ops)if(op.bottom>=top&&op.top<=top+c.height)op.draw(ctx)
     if(!Echo.appendImage(c.toDataURL('image/png').split(',')[1]))throw Error()

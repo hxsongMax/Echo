@@ -18,7 +18,28 @@ public class Main extends Activity{
  ExecutorService worker=Executors.newSingleThreadExecutor();
  File dir,shot;
  SharedPreferences pref;
- volatile String pending;
+ volatile String pending,scan;
+ void receiveCode(String wire){
+  try{
+   scan=QrCodec.unpack(wire);
+   js("receivePack(Echo.scanData())");
+  }catch(Exception e){js("scanError()");}
+ }
+ void readPoster(Uri uri)throws Exception{
+  if(uri==null)throw new IOException();
+  BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+  try(InputStream in=stream(uri)){BitmapFactory.decodeStream(in,null,o);}
+  o.inJustDecodeBounds=false;o.inSampleSize=1;
+  while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>2304)o.inSampleSize*=2;
+  Bitmap b;
+  try(InputStream in=stream(uri)){b=BitmapFactory.decodeStream(in,null,o);}
+  if(b==null)throw new IOException();
+  int w=b.getWidth(),h=b.getHeight();
+  int[] pixels=new int[w*h];b.getPixels(pixels,0,w,0,0,w,h);b.recycle();
+  String value=QrCodec.read(new com.google.zxing.RGBLuminanceSource(w,h,pixels));
+  if(value==null)js("scanError('没有找到清晰的二维码')");
+  else receiveCode(value);
+ }
  File staged;
  File picture(String id){
   File file=new File(dir,id);
@@ -70,11 +91,18 @@ public class Main extends Activity{
  }
  public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
  super.onRequestPermissionsResult(code,permissions,results);
+ if(code==11||code==15){
+  if(results.length>0&&results[0]==0)new Bridge().pick(code-10);
+  else if(code==15)js("scanError('相机未授权，可从相册选择')");
+  else js("toast('相机未授权，请在系统设置中开启')");
+ }
  if(code==8){if(results.length>0&&results[0]==0&&image!=null)album();else js("toast('未授权保存图片')");}
  if(code==7&&(results.length==0||results[0]!=0))js("toast('通知未授权，请在系统设置中开启')");
  }
  public void onBackPressed(){js("back()");}
- public void onResume(){super.onResume();if(w!=null)js("window.tick&&tick()");}
+ public void onPause(){if(w!=null){js("window.sceneryPause&&sceneryPause(true)");w.onPause();}super.onPause();}
+ public void onResume(){super.onResume();if(w!=null){w.onResume();js("window.sceneryPause&&sceneryPause(false);window.tick&&tick()");}}
+ public void onDestroy(){worker.shutdown();super.onDestroy();}
  void permission(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);}
  String name(){return UUID.randomUUID()+".jpg";}
  String jpeg(Bitmap b)throws Exception{
@@ -107,6 +135,12 @@ public class Main extends Activity{
   });
  }
  class Bridge{
+ @JavascriptInterface public String scanData(){String s=scan;scan=null;return s;}
+ @JavascriptInterface public String wire(String json){try{return QrCodec.encode(json);}catch(Exception e){return "";}}
+ @JavascriptInterface public String matrix(String text){try{return QrCodec.matrix(text);}catch(Exception e){return "";}}
+ @JavascriptInterface public boolean savePoster(){
+  try{report.close();report=null;album();return true;}catch(Exception e){return false;}
+ }
  @JavascriptInterface public boolean beginImage(int height){
   if(report!=null)try{report.close();}catch(Exception ignored){}
   try{
@@ -182,6 +216,10 @@ public class Main extends Activity{
  @JavascriptInterface public void accept(){if(pending!=null&&save(pending)){pending=null;runOnUiThread(()->w.loadUrl("https://echo.local/index.html"));}else js("toast('恢复失败')");}
  @JavascriptInterface public void pick(int mode){runOnUiThread(()->{
  try{
+ if((mode==1||mode==5)&&checkSelfPermission("android.permission.CAMERA")!=0){
+  requestPermissions(new String[]{"android.permission.CAMERA"},mode+10);return;
+ }
+ if(mode==5){startActivityForResult(new Intent(Main.this,QrScan.class),5);return;}
  Intent i;
  if(mode==1){
  Uri u=Uri.parse("content://cn.zjb.echo.camera/shot");
@@ -189,7 +227,7 @@ public class Main extends Activity{
  i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,u).addFlags(3);
  i.setClipData(ClipData.newRawUri("shot",u));
  }else if(mode==3)i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"Echo-"+java.time.LocalDate.now()+".zip");
- else i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mode==2?"image/*":"application/zip").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,mode==2);
+ else i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mode==2||mode==6?"image/*":"application/zip").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,mode==2);
  startActivityForResult(i,mode);
  }catch(Exception e){js("toast('设备无法打开此功能')");}
  });}
@@ -242,11 +280,18 @@ public class Main extends Activity{
   js("validate(Echo.pendingData())");
  }
  protected void onActivityResult(int m,int result,Intent i){
- super.onActivityResult(m,result,i);if(result!=RESULT_OK){if(m==1)shot.delete();return;}
+ super.onActivityResult(m,result,i);
+ if(m==5){
+  if(result==2)new Bridge().pick(6);
+  else if(result==3)js("scanError('相机暂时无法使用')");
+  else if(result==RESULT_OK&&i!=null)worker.execute(()->receiveCode(i.getStringExtra("wire")));
+  return;
+ }
+ if(result!=RESULT_OK){if(m==1)shot.delete();return;}
  js("busy(true)");
  worker.execute(()->{
  try{
- if(m==1)photo(null);
+ if(m==6)readPoster(i.getData());else if(m==1)photo(null);
  else if(m==2){ClipData c=i.getClipData();if(c==null)photo(i.getData());else for(int j=0;j<c.getItemCount();j++)photo(c.getItemAt(j).getUri());}
  else if(m==3)backup(i.getData());else if(m==4)restore(i.getData());
  }catch(Exception e){js("toast('操作失败，请检查文件和剩余空间')");}

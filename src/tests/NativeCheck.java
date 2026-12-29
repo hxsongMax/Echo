@@ -56,6 +56,8 @@ public final class NativeCheck {
   JSONObject pic=new JSONObject().put("id",id).put("box",new JSONArray("[0,0,0.3,0.8]"));
   en.getJSONArray("pics").put(pic);math.getJSONArray("pics").put(pic);
   d.put("rows",new JSONArray().put(en).put(math));
+  d.put("live",false).put("lastImport",new JSONObject().put("id",71).put("count",1));
+  math.put("bundleId",71).put("qrDate","2024-02-29");
   byte[] zip=pack(d,from);
   String result=Archive.read(new ByteArrayInputStream(zip),to,f->check(f.length()==picture.length));
   JSONObject restored=new JSONObject(result);

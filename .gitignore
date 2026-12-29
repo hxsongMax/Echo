@@ -38,3 +38,5 @@ photos/
 !docs/*.png
 .DS_Store
 Thumbs.db
+
+!src/libs/core-3.5.3.jar

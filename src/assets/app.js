@@ -28,6 +28,7 @@ function theme(){
 matchMedia('(prefers-color-scheme:dark)').addListener(theme)
 Object.assign(paths,{tick:'M5 12.5l4.5 4.5L19 7',today:'M6 4H18Q21 4 21 7V18Q21 21 18 21H6Q3 21 3 18V7Q3 4 6 4ZM7 2V6M17 2V6M8 13L11 16L16 10',person:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19C4 11 20 11 20 19V21Z',cal:'M6 4H18Q21 4 21 7V18Q21 21 18 21H6Q3 21 3 18V7Q3 4 6 4ZM7 2V6M17 2V6M3 9H21'})
 function render(html,p=''){
+ $('#received')?.remove()
  const prev=main.dataset.page,viewName=p||['home','calendar','stats'][tab]
  const y=prev===viewName&&!p?scrollY:0
  const sx=prev===viewName?main.querySelector('.subjects')?.scrollLeft||0:0
@@ -51,7 +52,7 @@ function header(t,right=btn(icon('set'),'settings()'),backward=false){
  return '<header>'+(backward?'<button class="back" onclick="back()" aria-label="返回">'+icon('back')+'</button>':'')+'<h2 class="grow">'+t+'</h2>'+right+'</header>'
 }
 function go(i=tab){tab=i;closeSheet();theme();[home,calendar,stats][tab]();last=signature()}
-function back(){if(page==='welcome')return Echo.exit();if(picker)return endPicker();if(!$('#loading').hidden)return;if(!modal.hidden)closeSheet();else if(document.body.classList.contains('fullscreen'))toggleFull();else if(page==='crop')endCrop();else if(page==='preview')editor();else if(['subjects','plans','archive'].includes(page))settings();else if(page)go();else if(tab)go(0);else Echo.exit()}
+function back(){if(page==='welcome')return Echo.exit();if(picker)return endPicker();if(!$('#loading').hidden)return;if(!modal.hidden)closeSheet();else if(document.body.classList.contains('fullscreen'))toggleFull();else if(page==='packSelect'||page==='poster'||page==='edit'&&packEdit!==null)packPage();else if(page==='crop')endCrop();else if(page==='preview')editor();else if(['subjects','plans','archive'].includes(page))settings();else if(page)go();else if(tab)go(0);else Echo.exit()}
 function signature(){return date()+dayPart()+(new Date().getHours()>=18)+':'+rows.map(r=>through(r)).join(',')}
 function tick(){if(!page&&modal.hidden&&last!==signature())go()}
 function prefRow(k,title,action,info=''){
@@ -69,9 +70,9 @@ function settings(){
   '<small>收不到提醒时，请允许 Echo 发送通知并在后台运行。</small>')+
   '<h3>目标与外观</h3>'+card(line('英语词汇目标','<div><input id="goal" aria-label="英语词汇目标" type="number" value="'+db.goal+'"> 词</div>')+
   line('考试倒计时',`<input type="checkbox" id="examOn" ${db.examOn?'checked':''} onchange="document.getElementById('examFields').hidden=!this.checked">`)+
-  `<div id="examFields" ${db.examOn?'':'hidden'}>`+line('考试名称',`<input id="examName" maxlength="16" value="${esc(db.examName)}">`)+line('考试日期',`<input type="date" id="examDate" value="${esc(db.exam)}">`)+'</div>'+'<div id="modes"></div><input hidden id="theme">')+
+  `<div id="examFields" ${db.examOn?'':'hidden'}>`+line('考试名称',`<input id="examName" maxlength="16" value="${esc(db.examName)}">`)+line('考试日期',`<input type="date" id="examDate" value="${esc(db.exam)}">`)+'</div>' +line('动态风景','<input type="checkbox" id="live" '+(db.live!==false?'checked':'')+'>')+'<div id="modes"></div><input hidden id="theme">')+
   '<h3>数据备份</h3>'+card(prefRow('upload','导出备份','save()&&Echo.pick(3)','ZIP')+prefRow('download','从备份恢复','Echo.pick(4)')+
-  '<small>备份包含学习记录、方案、设置和照片。</small>')+'<small class="center">Echo 2.4.0</small>'+
+  '<small>备份包含学习记录、方案、设置和照片。</small>')+'<small class="center">Echo 3.0.1</small>'+
   '<div class="fixed">'+btn('保存设置','applySettings()','primary')+'</div>','settings')
  colorMode(db.theme)
 }
@@ -83,7 +84,7 @@ function applySettings(){
  const examOn=$('#examOn').checked,examName=$('#examName').value.trim()||db.examName,exam=$('#examDate').value
  if(!validDay(exam)||examOn&&!$('#examName').value.trim())return toast('请填写考试名称和日期')
  db.subjects.find(s=>s.id===1).last=clone(englishRule)
- Object.assign(db,{morning:$('#morning').checked,am:$('#am').value,days,goal,time,notify:$('#notify').checked,hour:englishRule.every?db.hour:englishRule.plan[0]===0,theme:$('#theme').value,exam,examName,examOn})
+ Object.assign(db,{morning:$('#morning').checked,am:$('#am').value,days,goal,time,notify:$('#notify').checked,hour:englishRule.every?db.hour:englishRule.plan[0]===0,live:$('#live').checked,theme:$('#theme').value,exam,examName,examOn})
  save();go();if(db.notify||db.morning)Echo.ask();toast('设置已保存')
 }
 

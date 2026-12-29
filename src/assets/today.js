@@ -56,11 +56,11 @@ function progressRing(done,total){
  const body=total?`<strong data-percent>${Math.floor(100*ratio)}%</strong><small>${done} / ${total} 项</small>`:icon('today',34)
  return `<div class="halo" role="img" aria-label="${total?'今日进度，已完成 '+done+' / '+total+' 项':'今日暂无任务'}">
   <svg class="arc" viewBox="0 0 120 120" aria-hidden="true">
-   <defs><linearGradient id="azure" x1=".1" y1="0" x2=".85" y2="1">
-    <stop stop-color="#56e1db"/><stop offset=".46" stop-color="#1ca3ff"/><stop offset="1" stop-color="#1556ef"/>
+   <defs><linearGradient id="daylight" x1=".1" y1="0" x2=".85" y2="1">
+    <stop style="stop-color:var(--ray)"/><stop offset=".48" style="stop-color:var(--arc)"/><stop offset="1" style="stop-color:var(--depth)"/>
    </linearGradient></defs>
    <circle cx="60" cy="60" r="51" stroke="var(--track)"/>
-   <circle class="ink" cx="60" cy="60" r="51" pathLength="100" stroke="url(#azure)" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="${100*(1-ratio)}" opacity="${ratio?1:0}" transform="rotate(-90 60 60)"/>
+   <circle class="ink" cx="60" cy="60" r="51" pathLength="100" stroke="url(#daylight)" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="${100*(1-ratio)}" opacity="${ratio?1:0}" transform="rotate(-90 60 60)"/>
   </svg><div>${body}</div></div>`
 }
 function greetingPanel(d,done,total){
@@ -88,10 +88,10 @@ function home(){
  const wordsText=[actual?'新背 '+actual+' 词':'',words?'复习 '+completedWords+'/'+words+' 词':''].filter(Boolean).join(' · ')
  const extra=wordsText||(expected?'明天预计复习 '+expected+' 项':'')
  render(`<header class="mast">
-  <div class="brand">${logo()}<h1>Echo</h1></div>
-  <button class="stamp" onclick="selected=date();go(1)">${dayTitle(today)}</button>
+  <div class="brand">${logo()}<div><h1>Echo</h1><button class="stamp" onclick="selected=date();go(1)">${dayTitle(today)}</button></div></div>
+  <button class="share scan" aria-label="扫码接收任务" onclick="scanSheet()">${icon('scan',22)}</button>
   <button class="share" aria-label="分享今日清单" onclick="shareReport(false)">${icon('share',21)}</button></header>
-  <section class="glacier">
+  <section class="glacier${total&&!left?' complete':''}">
    <div class="scene">${vista()}${greetingPanel(today,done,total)}${progressRing(done,total)}</div>
    ${db.examOn||extra?`<div class="underIce">${db.examOn?'<span>'+icon('flag',15)+esc(examText())+'</span>':''}<span>${extra}</span></div>`:''}
   </section>

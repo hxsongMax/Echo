@@ -80,7 +80,9 @@ function landscape(c,w,h,dark=false,flight=false){
 }
 function vista(flight=false){return '<canvas aria-hidden="true" class="vista" width="900" height="450" data-flight="'+Number(flight)+'"></canvas>'}
 function drawViews(){
+ document.body.dataset.light=lakeLight(new Date().getHours())
+ resetLake()
  const dark=document.body.classList.contains('dark')
- for(let el of main.querySelectorAll('.vista'))landscape(el.getContext('2d'),el.width,el.height,dark,el.dataset.flight==='1')
+ for(let el of main.querySelectorAll('.vista'))if(el.dataset.flight==='0')mountLake(el,dark);else landscape(el.getContext('2d'),el.width,el.height,dark,el.dataset.flight==='1')
 }
 

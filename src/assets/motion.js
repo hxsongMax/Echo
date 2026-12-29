@@ -5,7 +5,7 @@ function pageMotion(prev,next){
  main.getAnimations?.().forEach(a=>a.cancel())
  if(!prev||prev===next||quietMotion.matches)return
  const a=tabPages.indexOf(prev),b=tabPages.indexOf(next),between=a>=0&&b>=0
- const distance=between?9*Math.sign(b-a):b>=0?-9:10
+ const distance=between?Math.min(17,innerWidth*.026)*Math.sign(b-a):b>=0?-9:11
  main.animate?.([{opacity:.58},{opacity:1}],{duration:155,easing:'ease-out'})
  for(let el of main.children){
   if(el.matches('.fixed,.stage,.cropStage,[hidden]'))continue
@@ -44,7 +44,7 @@ function initDock(){
    dock.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',index===i))
   }
   if(quietMotion.matches)x=index
-  lens.style.transform='translateX('+x*100+'%) scale('+(quietMotion.matches?1:1+.22*Math.abs(x-index))+',1)'
+  lens.style.transform='translateX('+x*100+'%) scale('+(quietMotion.matches?1:1+.36*Math.abs(x-index))+',.96)'
  }
  function end(e){
   if(e.type==='lostpointercapture'&&e.target!==dock)return
@@ -153,6 +153,11 @@ function celebrate(d){
  const line=completionMessage(d,new Date().getHours())
  if(visible&&!quietMotion.matches){
   seal.className='ringSeal'
+  const water=$('.scene')
+  if(water){
+   const beam=document.createElement('div');beam.className='firstLight'
+   water.append(beam);setTimeout(()=>beam.remove(),2100)
+  }
   seal.innerHTML='<span>'+icon('tick',38)+'</span><i></i><i></i><i></i><i></i>'
   seal.setAttribute('aria-label',line)
   ring.appendChild(seal)
@@ -165,3 +170,28 @@ function celebrate(d){
  partyTimer=setTimeout(clearFeedback,visible?1950:2220)
 }
 
+
+// Keep the photo stage, form controls and horizontal lists in charge of their gestures.
+let swipeEdge
+main.addEventListener('touchstart',e=>{
+ const p=e.touches[0]
+ swipeEdge=page&&page!=='welcome'&&page!=='viewer'&&page!=='crop'&&modal.hidden&&!picker&&
+  p.clientX<30&&e.touches.length===1&&!e.target.closest('input,textarea,.subjects,.stage,.gallery,.dates')?
+  {x:p.clientX,y:p.clientY,page,time:performance.now()}:null
+},{passive:true})
+main.addEventListener('touchmove',e=>{
+ if(!swipeEdge)return
+ const p=e.touches[0],dx=p.clientX-swipeEdge.x
+ if(e.touches.length!==1||Math.abs(p.clientY-swipeEdge.y)>36||dx< -6)swipeEdge=null
+ main.style.setProperty('--pull',(swipeEdge?Math.min(1,Math.max(0,dx/88)):0))
+},{passive:true})
+function endSwipe(e){
+ const s=swipeEdge
+ swipeEdge=null;main.style.removeProperty('--pull')
+ if(s&&s.page===page&&e.type==='touchend'&&performance.now()-s.time<930&&
+  e.changedTouches[0].clientX-s.x>74&&modal.hidden&&!picker){
+  pulse();back()
+ }
+}
+main.addEventListener('touchend',endSwipe)
+main.addEventListener('touchcancel',endSwipe)
